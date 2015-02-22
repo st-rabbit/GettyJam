@@ -4,21 +4,15 @@ using System.Collections;
 public class FadeInTrackableBehaviour : MonoBehaviour, ITrackableEventHandler
 {
 
-    public float scaleInTime = 1;
-    public float scaleOutTime = 1;
+    public float fadeInTime = 1;
+    public float fadeOutTime= 1;
     private Transform[] transforms;
-    private Vector3[] origScales;
     private TrackableBehaviour mTrackableBehaviour;
 
-	// Use this for initialization
+    // Use this for initialization
     void Awake()
     {
         transforms = GetComponentsInChildren<Transform>();
-        origScales = new Vector3[transforms.Length];
-        for (int k = 0; k < transforms.Length; k++)
-        {
-            origScales[k] = transforms[k].localScale;
-        }
     }
 
     void Start()
@@ -29,11 +23,12 @@ public class FadeInTrackableBehaviour : MonoBehaviour, ITrackableEventHandler
             mTrackableBehaviour.RegisterTrackableEventHandler(this);
         }
     }
-	
-	// Update is called once per frame
-	void Update () {
-	
-	}
+
+    // Update is called once per frame
+    void Update()
+    {
+
+    }
 
     public void OnTrackableStateChanged(
                                     TrackableBehaviour.Status previousStatus,
@@ -55,7 +50,17 @@ public class FadeInTrackableBehaviour : MonoBehaviour, ITrackableEventHandler
     {
         for (int k = 0; k < transforms.Length; k++)
         {
-            StartCoroutine(ScaleUp(transforms[k], origScales[k]));
+            if (transforms[k].GetComponent<Item>())
+            {
+                if (transforms[k].GetComponent<Item>().enabled)
+                {
+                    FadeIn(transforms[k]);
+                }
+            }
+            else
+            {
+                FadeIn(transforms[k]);
+            }
         }
     }
 
@@ -63,29 +68,49 @@ public class FadeInTrackableBehaviour : MonoBehaviour, ITrackableEventHandler
     {
         for (int k = 0; k < transforms.Length; k++)
         {
-            StartCoroutine(ScaleDown(transforms[k], origScales[k]));
+            if (transforms[k].GetComponent<Item>())
+            {
+                if (transforms[k].GetComponent<Item>().enabled)
+                {
+                    FadeOut(transforms[k]);
+                }
+            }
+            else
+            {
+                FadeOut(transforms[k]);
+            }
         }
     }
 
-    IEnumerator ScaleUp(Transform trans,Vector3 scale)
+    IEnumerator FadeIn(Transform trans)
     {
+       
+        Renderer renderer =  trans.renderer;
+        renderer.enabled = true;
+        trans.collider.enabled = true;
         float timer = 0;
-        while (timer < scaleInTime)
+        Color startCol = renderer.material.GetColor(0);
+        while (timer < fadeInTime)
         {
             timer += Time.deltaTime;
-            trans.transform.localScale = Vector3.Lerp(Vector3.zero , scale, timer / scaleInTime);
+            renderer.material.SetColor(0,new Color(startCol.r,startCol.g,startCol.b,Mathf.Lerp(0,1,timer/fadeInTime)));
             yield return new WaitForEndOfFrame();
         }
     }
 
-    IEnumerator ScaleDown(Transform trans, Vector3 scale)
+    IEnumerator FadeOut(Transform trans)
     {
+        Renderer renderer =  trans.renderer;
         float timer = 0;
-        while (timer < scaleInTime)
+        Color startCol = renderer.material.GetColor(0);
+        while (timer < fadeInTime)
         {
             timer += Time.deltaTime;
-            trans.transform.localScale = Vector3.Lerp(scale, Vector3.zero, timer / scaleInTime);
+            renderer.material.SetColor(0,new Color(startCol.r,startCol.g,startCol.b,Mathf.Lerp(1,0,timer/fadeOutTime)));
             yield return new WaitForEndOfFrame();
         }
+        renderer.enabled = false;
+        trans.collider.enabled = false;
     }
+    
 }
